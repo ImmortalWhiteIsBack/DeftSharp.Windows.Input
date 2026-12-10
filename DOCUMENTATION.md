@@ -22,6 +22,9 @@
     - [Examples of custom interceptors](#examples-of-custom-interceptors)
 - [Extensions](#extensions)
     - [Classes](#classes)
+        - [KeyboardKeySet](#keyboardkeyset)
+        - [LetterListener](#letterlistener)
+        - [NumberListener](#numberlistener)
         - [NumpadListener](#numpadlistener)
     - [Methods](#methods)
         - [Key.ToUnicode()](#keytounicode) 
@@ -468,6 +471,20 @@ mouse.SetPosition(840, 420);
 mouse.Click(500, 500, MouseButton.Right);
 ```
 
+Use `Simulate()` to send an individual mouse button event. The overload without coordinates uses the current cursor position; the other accepts an X and Y position. Pair a down event with its corresponding up event to complete a press.
+
+```c#
+var mouse = new MouseManipulator();
+
+// Press and release the left button at the current cursor position
+mouse.Simulate(MouseSimulateOption.LeftButtonDown);
+mouse.Simulate(MouseSimulateOption.LeftButtonUp);
+
+// Press and release the right button at the specified coordinates
+mouse.Simulate(500, 500, MouseSimulateOption.RightButtonDown);
+mouse.Simulate(500, 500, MouseSimulateOption.RightButtonUp);
+```
+
 You can scroll the mouse wheel in the direction you want.
 
 ```c#
@@ -656,11 +673,61 @@ Additional functionality of the library.
 
 # **Classes**
 
+# KeyboardKeySet
+
+The static **KeyboardKeySet** class provides reusable collections of common `Key` values for subscribing to groups of keys with [KeyboardListener](#keyboardlistener).
+
+Its collections are:
+
+- `NumpadKeys`: numeric keypad keys.
+- `NumberKeys`: number-row and numeric keypad digit keys.
+- `FunctionKeys`: F1–F12.
+- `ArrowKeys`: the four arrow keys.
+- `NavigationKeys`: Home, End, Page Up, and Page Down.
+- `MultimediaKeys`: media and volume keys.
+- `EditingKeys`: common editing keys.
+- `SpecialKeys`: modifier keys, Tab, and Escape.
+
+```c#
+var keyboardListener = new KeyboardListener();
+
+keyboardListener.Subscribe(KeyboardKeySet.FunctionKeys, (key, inputEvent) =>
+    Trace.WriteLine($"{key} event: {inputEvent}"));
+```
+
+# LetterListener
+
+The **LetterListener** class listens for letters through an existing [KeyboardListener](#keyboardlistener). Its callback receives the uppercase string produced by a key in the foreground window's keyboard layout. Keys that do not produce a letter in that layout do not trigger the callback.
+
+```c#
+var keyboardListener = new KeyboardListener();
+var letterListener = new LetterListener(keyboardListener);
+
+letterListener.Subscribe(letter => Trace.WriteLine($"The {letter} key was pressed"));
+
+// Unsubscribe when the listener is no longer needed
+letterListener.Unsubscribe();
+```
+
+# NumberListener
+
+The **NumberListener** class listens for digit keys from both the number row and numeric keypad. Its callback receives the pressed digit as an `int` from 0 to 9.
+
+```c#
+var keyboardListener = new KeyboardListener();
+var numberListener = new NumberListener(keyboardListener);
+
+numberListener.Subscribe(number => Trace.WriteLine($"The number {number} was pressed"));
+
+// Unsubscribe when the listener is no longer needed
+numberListener.Unsubscribe();
+```
+
 # NumpadListener
 
 The **NumpadListener** class allows you to easily subscribe to numpad buttons. It is a decorator over the [KeyboardListener](#keyboardlistener) class. To create an object of this class, it needs to be passed an existing KeyboardListener through which it will create subscriptions. 
 
-Using the `Subscribe()` method, it subscribes to each numeric Numpad key. The method has a required parameter `Action<Key>` which is triggered when one of the buttons is pressed. To unsubscribe from all created subscriptions, you need to call the `Unsubscribe()` method.
+Using `Subscribe(Action<int>)`, it subscribes to each numeric keypad key and passes the pressed digit (0–9) to the callback. Call `Unsubscribe()` to remove the subscriptions created by this listener.
 
 ```c#
 var keyboardListener = new KeyboardListener();
@@ -692,3 +759,4 @@ Trace.WriteLine(key.ToUnicode());
 // German layout: y
 // Russian layout: я
 ```
+
